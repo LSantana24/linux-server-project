@@ -82,7 +82,7 @@ function checkMemory() {
 # Check disk usage
 function checkDisk() {
     writeReport "Checking disk usage..."
-    while read -r filesystem size used available percent mountpoint; do
+    while read -r filesystem _ _ _ percent mountpoint; do
         # Skip the header and non-local filesystems.
         [ "$filesystem" = "Filesystem" ] && continue
         case "$filesystem" in
