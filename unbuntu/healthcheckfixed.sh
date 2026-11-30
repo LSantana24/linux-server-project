@@ -1,15 +1,23 @@
 #!/bin/bash
 # SERVER HEALTH MONITOR SCRIPT
 # This script checks basic server health and saves a report.
+# I used the Bash manual to help understand how scripts, variables, and functions work.
+# Bash reference: https://www.gnu.org/software/bash/manual/bash.html
 
 
 # Settings used by the health checks
+# I learned about variables in Bash and used them so I can change the warning limits here.
+# Bash reference: https://www.gnu.org/software/bash/manual/bash.html
 CPU_LOAD_LIMIT=80
 MEMORY_LIMIT=85
 DISK_LIMIT=85
 WARNING_COUNT=0
 
 # Save the report in the home directory of the user running the script.
+# I looked up getent to find the user's home directory when running with sudo.
+# getent reference: https://man7.org/linux/man-pages/man1/getent.1.html
+# cut reference: https://man7.org/linux/man-pages/man1/cut.1.html
+# Bash conditionals and variables: https://www.gnu.org/software/bash/manual/bash.html
 REPORT_DIR="$HOME"
 if [ -n "$SUDO_USER" ]; then
     USER_HOME=$(getent passwd "$SUDO_USER" | cut -d: -f6)
@@ -18,14 +26,22 @@ if [ -n "$SUDO_USER" ]; then
     fi
 fi
 
+# I used date and the process ID to give each report a different filename.
+# date reference: https://man7.org/linux/man-pages/man1/date.1.html
+# Bash process ID reference: https://www.gnu.org/software/bash/manual/bash.html
 LOGFILE="$REPORT_DIR/server_health_report_$(date +%Y%m%d_%H%M%S)_$$.txt"
 
 # Write a message to the report
+# I used output redirection to add each message to the report file.
+# Bash redirection reference: https://www.gnu.org/software/bash/manual/bash.html
 function writeReport() {
     echo "$1" >> "$LOGFILE"
 }
 
 # Write the report header
+# I used date to show when the report was made and hostname to identify the server.
+# date: https://man7.org/linux/man-pages/man1/date.1.html
+# hostname: https://man7.org/linux/man-pages/man1/hostname.1.html
 function headerWriter() {
     writeReport "--------------------------------------"
     writeReport "Server Health Report - $(date)"
@@ -35,6 +51,11 @@ function headerWriter() {
 }
 
 # Check CPU load
+# I used nproc to see how many CPU cores are available and /proc/loadavg for the load.
+# awk helps me read the load value and calculate it compared with the cores.
+# nproc: https://man7.org/linux/man-pages/man1/nproc.1.html
+# /proc/loadavg: https://man7.org/linux/man-pages/man5/proc.5.html
+# awk: https://www.gnu.org/software/gawk/manual/gawk.html
 function checkCPU() {
     writeReport "Checking CPU..."
     cores=$(nproc 2>/dev/null || echo 1)
@@ -58,6 +79,9 @@ function checkCPU() {
 }
 
 # Check memory usage
+# I used free to get memory information and awk to calculate the percentage used.
+# free: https://man7.org/linux/man-pages/man1/free.1.html
+# awk: https://www.gnu.org/software/gawk/manual/gawk.html
 function checkMemory() {
     writeReport "Checking memory..."
     mem_used=$(free -m | awk '/^Mem:/ {print $3}')
@@ -80,9 +104,12 @@ function checkMemory() {
 }
 
 # Check disk usage
+# I used df to check disk space. The read loop goes through the information it returns.
+# df: https://man7.org/linux/man-pages/man1/df.1.html
+# Bash read, case, and process substitution: https://www.gnu.org/software/bash/manual/bash.html
 function checkDisk() {
     writeReport "Checking disk usage..."
-    while read -r filesystem _ _ _ percent mountpoint; do
+    while read -r filesystem size used available percent mountpoint; do
         # Skip the header and non-local filesystems.
         [ "$filesystem" = "Filesystem" ] && continue
         case "$filesystem" in
@@ -100,6 +127,8 @@ function checkDisk() {
 }
 
 # Check network connectivity using more than one destination
+# I used ping to test multiple IP addresses so the check does not rely on one host.
+# ping reference: https://man7.org/linux/man-pages/man8/ping.8.html
 function checkNetwork() {
     writeReport "Checking network connectivity..."
     network_ok=0
@@ -123,6 +152,8 @@ function checkNetwork() {
 }
 
 # Check for failed system services
+# I used systemctl to see if any services are listed as failed.
+# systemctl reference: https://www.freedesktop.org/software/systemd/man/latest/systemctl.html
 function checkServices() {
     writeReport "Checking failed services..."
     if command -v systemctl >/dev/null 2>&1; then
@@ -141,6 +172,10 @@ function checkServices() {
 }
 
 # Check firewall status
+# I used UFW on Ubuntu or firewalld on CentOS to check whether the firewall is active.
+# UFW reference: https://help.ubuntu.com/community/UFW
+# firewalld reference: https://firewalld.org/documentation/man-pages/firewall-cmd
+# grep reference: https://www.gnu.org/software/grep/manual/grep.html
 function checkFirewall() {
     writeReport "Checking firewall..."
     if command -v ufw >/dev/null 2>&1; then
@@ -164,6 +199,9 @@ function checkFirewall() {
 }
 
 # Check whether SSH is running
+# I used systemctl to check whether the SSH service is active.
+# systemctl reference: https://www.freedesktop.org/software/systemd/man/latest/systemctl.html
+# OpenSSH information: https://www.openssh.com/
 function checkSSH() {
     writeReport "Checking SSH service..."
     if command -v systemctl >/dev/null 2>&1; then
@@ -180,6 +218,8 @@ function checkSSH() {
 }
 
 # Summarize the results and display the report
+# I used cat to display the report after the checks finish.
+# cat reference: https://man7.org/linux/man-pages/man1/cat.1.html
 function summarize() {
     writeReport "--------------------------------------"
     writeReport "Health check completed."
@@ -190,6 +230,8 @@ function summarize() {
 }
 
 # Run the health checks
+# I used a main function to call each check in order.
+# Bash functions reference: https://www.gnu.org/software/bash/manual/bash.html
 function main() {
     headerWriter
     checkCPU
